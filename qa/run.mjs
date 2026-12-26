@@ -1,4 +1,4 @@
-// さわった形はどれ？の検査。問題の作り方（12種類×3000問：手がかりに合う形が1つだけ・2段目の答えが1つに決まる・形の数を絵のもとから数え直す・
+// さわった形はどれ？の検査。問題の作り方（15種類×3000問：手がかりに合う形が1つだけ・2段目の答えが1つに決まる・形の数を絵のもとから数え直す・
 // 研究の数が原典の表どおり・出典がある）・今日の5問と上級の組み方（3年分）・とことんの並び（何百回作って1回の中で重ならない）・通しで遊ぶ・
 // まちがい・ヒント・続きから・上級・練習・とことん・形の帳・実績・カレンダー・あとから・文字の大きさ・言い方・スマホ幅・PWA・引き継ぎ・見やすさを確かめる。
 // 使い方: node qa/run.mjs   失敗があれば終了コード 1。結果は qa-report/report.md。
@@ -34,7 +34,7 @@ const CI = { v: 0, e: 1, f: 2, c: 3, k: 4, h: 5 };
 const PB = { n: 5, age0: 8, age1: 17, hrs: 48, pairs: 20, tt: 98, vv: 92, tv: 58, re: 3, days: 5, ed: 1694, letter: 1688 };
 // 問いと研究の問題の答えの表（種類 → [答え, 2段目の答え, 出典]）
 const FB = { toi: ["当てられない", "no", "locke"], tv: ["58%", "p_vv", "held"], tt: ["98%", "p_tv", "held"], ninzu: ["5人", "a_kid", "held"], ato: ["当たりが増えた", "d_5", "held"], hon: ["1694年", "y_88", "locke"] };
-const SHAPE_KINDS = ["maru", "kado", "nimaru", "nikado", "chikai", "kazu"];
+const SHAPE_KINDS = ["maru", "kado", "nimaru", "nikado", "chikai", "kazu", "menkei", "kakuhen", "kyokumen"];
 {
   check("原典の数（data.js の PAPER）が、別に書いた表（Held ら 2011・Locke 1694）と同じ", JSON.stringify(G.PAPER) === JSON.stringify(PB), JSON.stringify(G.PAPER));
   const sh = G.SHAPES.filter((s) => { const t = TB[s.name]; return !t || JSON.stringify([s.v, s.e, s.f, s.c, s.k, s.h]) !== JSON.stringify(t); }).map((s) => s.name);
@@ -67,6 +67,9 @@ const SHAPE_KINDS = ["maru", "kado", "nimaru", "nikado", "chikai", "kazu"];
           if (P.opts.filter((o) => o !== T).some((o) => cl.every((c) => val(o, c) === val(T, c)))) why.push("手がかりに合う形が2つ以上");
           if (cl.length < 2 || cl.length > 3) why.push("手がかりが2〜3でない");
           if (k.id === "kazu" && cl.some((c) => !"vef".includes(c))) why.push("数だけの問題に数でない手がかり");
+          if (k.id === "menkei" && (cl.some((c) => !"fk".includes(c)) || TB[T][3] || P.opts.some((o) => TB[o][3]))) why.push("面だけの問題に面でない手がかり・まるい形");
+          if (k.id === "kakuhen" && (cl.some((c) => !"ve".includes(c)) || TB[T][3] || P.opts.some((o) => TB[o][3]))) why.push("角と辺だけの問題にちがう手がかり・まるい形");
+          if (k.id === "kyokumen" && (!TB[T][3] || cl.includes("c"))) why.push("曲がった形の問題の答えが角のある形・「曲がった面」を言っている");
           if (["maru", "nimaru"].includes(k.id) && !TB[T][3]) why.push("まるい形の問題の答えが角のある形");
           if (["kado", "nikado", "kazu"].includes(k.id) && TB[T][3]) why.push("角のある形の問題の答えがまるい形");
           if (k.id === "nimaru" && P.opts.some((o) => !TB[o][3])) why.push("似たまるい形に角のある形");
@@ -91,7 +94,7 @@ const SHAPE_KINDS = ["maru", "kado", "nimaru", "nikado", "chikai", "kazu"];
   check(`問題：${G.KINDS.length}種類×${N}問で、手がかりに合う形が1つだけ・2段目の答えが1つに決まる・問いの文に答えが出ない・問いと研究の答えが表どおり・出典がある`, Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = SHAPE_KINDS.filter((k) => seen[k].size < 100).map((k) => `${k}:${seen[k].size}`);
   check("問題の数：全部で300通り以上・形の問題はどの種類も100通り以上（問いと研究の問題は1種類1問。好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0 && Object.keys(FB).every((k) => seen[k].size === 1), `${total}通り ${few.join(",")}`);
-  check("問題：種類は12（やさしい3・ふつう4・むずかしい5）・形の問題6と問いと研究の問題6", G.KINDS.length === 12 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "3,4,5" && SHAPE_KINDS.length + Object.keys(FB).length === 12 && G.KINDS.every((k) => SHAPE_KINDS.includes(k.id) || FB[k.id]));
+  check("問題：種類は15（やさしい3・ふつう4・むずかしい8）・形の問題9と問いと研究の問題6", G.KINDS.length === 15 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "3,4,8" && SHAPE_KINDS.length + Object.keys(FB).length === 15 && G.KINDS.every((k) => SHAPE_KINDS.includes(k.id) || FB[k.id]));
   check("どの難しさにも、形の問題と、問いと研究の問題がある", [0, 1, 2].every((l) => G.KINDS.some((k) => k.lv === l && SHAPE_KINDS.includes(k.id)) && G.KINDS.some((k) => k.lv === l && FB[k.id])));
   const longWhy = [], longLook = [], longQ = [];
   for (const k of G.KINDS) { if ([...k.why].length > 130) longWhy.push(k.id); if ([...k.look].length > 45 || [...k.key].length > 60) longLook.push(k.id); for (let s = 0; s < 200; s++) { const P = G.make(`${k.id}|len${s}`); if ([...P.q].length > 120 || P.lines.some((l) => [...l].length > 60)) longQ.push(`${k.id}:${P.q}`); } }
@@ -115,6 +118,14 @@ const SHAPE_KINDS = ["maru", "kado", "nimaru", "nikado", "chikai", "kazu"];
     if (i < 60) [...dk, ...hk].forEach((k) => cover.add(k));
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
+  {
+    // 2026-12-28 から上級は8種類（5→8）を3つずつ回し、前の日と重ならない。それより前の日（12-24〜12-27 を含む）は決まったとおり（2026-12-26 上級の47%が前の日と同じ種類だった）
+    const PIN = "2026-12-24=hon+chikai+kazu/ato 2026-12-25=ninzu+ato+hon/kazu 2026-12-26=kazu+chikai+ato/ninzu 2026-12-27=hon+ninzu+chikai/kazu", NEW = ["menkei", "kakuhen", "kyokumen"];
+    const got = []; for (let t = Date.parse("2026-12-24"); t < Date.parse("2026-12-28"); t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); got.push(d + "=" + G.hardTags(d).map((x) => x.split("|")[0]).join("+") + "/" + G.dailyTags(d)[4].split("|")[0]); }
+    let over = 0, tot = 0, ph = null; const appear = new Set();
+    for (let i = 0; i < 365; i++) { const d = new Date(Date.parse("2026-12-28") + i * 864e5).toISOString().slice(0, 10), hk = G.hardTags(d).map((t) => t.split("|")[0]); hk.forEach((k) => appear.add(k)); if (ph) { tot++; if (hk.some((k) => ph.includes(k))) over++; } ph = hk; }
+    check(`上級：12/28 より前は決まったとおり・新しい種類（${NEW.join("・")}）は12/28 から・上級は8種類で、12/28 以降は前の日と重ならない（${over}/${tot}日）・8種類とも出る`, got.join(" ") === PIN && NEW.every((k) => !G.kindsOf(2, "2026-12-27").includes(k) && G.kindsOf(2, "2026-12-28").includes(k)) && G.kindsOf(2, "2026-12-28").length === 8 && over === 0 && appear.size === 8, got.join(" "));
+  }
   check(`2か月のうちに${G.KINDS.length}種類が全部出る・前の日と同じ組の日が少ない`, cover.size === G.KINDS.length && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-27 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-27")[0]);

@@ -219,6 +219,16 @@
       `Molyneux の問いは、Locke『人間知性論』第2版（${PAPER.ed}年）Book II 第9章 §8 にのりました。Molyneux が最初に手紙で問いを出したのは${PAPER.letter}年です。`,
       fact(MOL, "この問いがのった Locke『人間知性論』第2版は何年？", [`${PAPER.ed}年`, "1794年", "1894年"], `${PAPER.ed}年`,
         "y_88", ["y_88", "y_1794", "y_1594"], "Molyneux が最初に手紙で問いを出したのは？", `${PAPER.letter}年です。のちに${PAPER.ed - 1}年の手紙でもう一度出し、Locke が第2版にのせました。`, "モリヌークスの問い", "molyneux")),
+    // ---- 2026-12-28 から出す上級の種類（上級が5種類だと前の日と必ず重なり47%だったので、SHAPES の数から作る形の問題を3つ足した。新しい事実は無い） ----
+    { ...K("menkei", 2, "locke", "面だけの手がかり", "平らな面の数と形だけで、形をしぼる", "手がかりを1つずつ、絵の形に当てはめる",
+      "平らな面の数と面の形だけでも、角のある形は分けられます。面の数が同じでも、面の形（三角・四角・五角形・六角形）がちがえば別の形です。",
+      (R) => shapeQ(R, anyOf(FLAT), randD(FLAT), ["f", "k"], 3)), since: "2026-12-28" },
+    { ...K("kakuhen", 2, "locke", "角と辺だけの手がかり", "とがった角と、まっすぐなふちの数だけを数える", "見えている角や辺から、後ろ側の数も考える",
+      "角の数と辺の数だけでも、角のある形は分けられます。角の数が同じでも、辺の数がちがえば別の形です（三角柱と正八面体は、角が6つで同じ。辺は9本と12本）。",
+      (R) => shapeQ(R, anyOf(FLAT), randD(FLAT), ["v", "e"], 3)), since: "2026-12-28" },
+    { ...K("kyokumen", 2, "locke", "曲がった形をまぜて", "曲がった面があるとは言わない。角・面・穴で分ける", "手がかりを1つずつ、絵の形に当てはめる",
+      "曲がった面のある形（球・円柱・円すい・半球・ドーナツ形）は、「曲がっている」と言わなくても、角・平らな面の数や形・穴で、ほかの形と分けられます。",
+      (R) => shapeQ(R, anyOf(CURVED), randD(POOL), ["v", "f", "k", "h"], 3)), since: "2026-12-28" },
   ];
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
   const kindsOf = (lv, date) => KINDS.filter((k) => k.lv === lv && (!date || !k.since || k.since <= date)).map((k) => k.id);
@@ -240,8 +250,15 @@
   }
   const keyOf = (P) => `${P.kind}:${P.lines.join("")}:${P.opts.slice().sort().join("/")}:${P.ask2}`;
 
+  // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
+  // part:hardPick:end
+  // 2026-12-28 から上級の種類は前の日と重ならないよう回して選ぶ（上級が5種類だと前の日と必ず重なり47%）。上級を5→8種類に足したので、8種類を3つずつ回す。
+  // 今日のむずかしい1問は、その日の上級の3種類のほかから選ぶ。2026-12-28 より前の日は変えない
+  const HARD_ROT_FROM = "2026-12-28";
+  const hardWin = (date) => hardPick(date, kindsOf(2, date), kindsOf(1, date), 3);
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, kindsOf(2, date), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, date >= HARD_ROT_FROM ? kindsOf(2, date).filter((x) => !hardWin(date).includes(x)) : kindsOf(2, date), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
   // 上級は前の日の上級に出た種類をなるべく避ける（2026-12-24 以降の日だけ。それより前の日は今までどおり＝過去の問題を変えない）
@@ -262,6 +279,7 @@
     return fresh.length >= n ? pickN(R, fresh, n) : [...pickN(R, fresh, fresh.length), ...pickN(R, stale, n - fresh.length)];
   }
   function hardTags(date) {
+    if (date >= HARD_ROT_FROM) return hardWin(date).map((id, i) => `${id}|${date}:h${i}`);
     const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickFresh(R, kindsOf(2, date).filter((x) => x !== dh), 3, date);
     return h.map((id, i) => `${id}|${date}:h${i}`);
   }
